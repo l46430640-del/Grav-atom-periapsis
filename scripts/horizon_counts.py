@@ -20,7 +20,8 @@ def main():
                 row = dict(zip(archive["columns"], archive[name].T))
                 tau = row["s"] / grid["parameters"]["cloud"]
                 count = gamma * simpson(row["excitation"], x=tau) + row["negative_horizon_fraction"][-1]
-                print(f"{name}: F_H = {count:.4g}")
+                escape = row["ionization_fraction"][-1]
+                print(f"{name}: F_H = {count:.4g}, F_inf = {escape:.4g}, horizon share = {count/(count+escape):.2%}")
                 counts.append(count)
                 times.append(tau[-1])
             count_ratio = counts[1] / counts[0]

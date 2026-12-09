@@ -1,0 +1,20 @@
+[
+  {
+    "omega_deg": 93,
+    "duration_M0": 15369786620.855988,
+    "intrinsic_net_horizon": 3.339944051904096e-07,
+    "intrinsic_scalar_escape": 1.640003145269364e-07,
+    "tidal_horizon": 1.9937603469192226e-05,
+    "tidal_escape": 0.0004589926290714425,
+    "net_horizon_share": 0.04228286263039369
+  },
+  {
+    "omega_deg": 150,
+    "duration_M0": 18381602275.931732,
+    "intrinsic_net_horizon": 3.9944291160592444e-07,
+    "intrinsic_scalar_escape": 1.9613730685572547e-07,
+    "tidal_horizon": 0.0011889926969960382,
+    "tidal_escape": 0.00047136494084810965,
+    "net_horizon_share": 0.7160900903006711
+  }
+]
