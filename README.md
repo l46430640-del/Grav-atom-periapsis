@@ -4,6 +4,16 @@ Numerical archive for *How the Direction of Periapsis Controls Black Hole Absorp
 
 The code and numerical data are distributed under the [MIT License](LICENSE).
 
+The [fixed-trajectory comparisons](data/passage_response.json) distinguish the squared equatorial projection, a locally steady absorbing wave and the evolving wave. On the 137.5-degree orbit their predicted horizon shares are 76%, 42% and 47%. The same file includes evolutions with the slow coupling removed at fixed initial and final orbital frequencies.
+
+Two interlaced sets of [twelve directions](data/incoming_passage.json) and [twelve midpoints](data/incoming_midpoints.json) enter at 3.40 Bohr radii and reach 3.09. Five of these 24 orbits complete two narrow swings; for two directions the projection predicts the wrong majority destination. [Two more orbits](data/incoming_release.json) resolve release near the entrance boundary and are separate from that sample.
+
+Run `python scripts/passage_checks.py` to reconstruct these comparisons from the archive. To recompute the integrations, work in a separate checkout with the particular JSON output absent; the migration drivers resume completed cases. The related scripts are:
+
+- `passage_response.py` (also `--fine --angles 93 150`), then `incoming_passage.py` with no flag and separately with `--midpoints`, `--near-release`, or `--compare-waves`. The extended response grid is [archived](data/incoming_response.npz); the incoming driver builds it if absent. `passage_checks.py --grid` additionally compares interpolated amplitudes and rates to direct calculations.
+- `matched_escape.py` (also `--refine --intervals 8`), then `paired_vertices.py`. These match the complex outgoing amplitudes and bound the change in escaping flux on the original paths. `paired_feedback.py` and `paired_feedback.py --without-slow-wave` repeat the migrations with the resulting radiation and reaction torques. [Counts with the slow wave](data/paired_feedback.json) and [without it](data/paired_without_slow_wave.json) refer to the same orbital endpoints.
+- `passage_quadrupole.py` (also `--refine`) evaluates first-order scattering by the cloud quadrupole across the open harmonics. `passage_dispersion.py` calculates the real energy shift relative to the conservative separatrix. These comparisons share some partial waves with the matched calculation and are reported separately.
+
 ## Reading the results
 
 - [Migration summaries](data/selection_migrations.json) contain the initial conditions, endpoint counts and interference comparisons. In the run names, `3` and `60` are offsets from 90 degrees, `C` retains angular interference, `D` adds angular powers separately, and `zero` denotes an initially empty mode. The Letter compares two `C-zero` histories.

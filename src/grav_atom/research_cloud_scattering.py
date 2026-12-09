@@ -263,7 +263,7 @@ def short_range_born(configuration, bare, *, tolerance=2e-11):
 
 def scattering_response(configuration, fraction, *, tolerance=2e-11, iterations=40,
                         anomalous=True, output_ls=(3, 5, 7), closed_ls=(1, 3, 5),
-                        driving=None, closed_correction=None):
+                        driving=None, closed_correction=None, return_amplitudes=False):
     """Second harmonic of a bound Bogoliubov excitation, including its closed partner.
 
     The daughter amplitude is infinitesimal. The parent mass dependence is
@@ -330,7 +330,33 @@ def scattering_response(configuration, fraction, *, tolerance=2e-11, iterations=
     work = upper_work-lower_work
     dispersive = sum(np.vdot(source[l], grid.w*grid.r**2*response.values[l]).real for l in ls)
     dispersive += np.vdot(source_coefficients, coefficients).real
-    return dict(fraction=fraction, rate=rate, source_work=float(work),
+    extra = {}
+    if return_amplitudes:
+        direct = continuum_projection(grid, source, wave)
+        pack = lambda v: {str(l):[float(z.real),float(z.imag)] for l,z in v.items()}
+        # Both comparisons use this identical outgoing Coulomb basis, parent and energy.
+        density = sum(abs(f)**2 for f in a.values.values())
+        local = fraction*(1/grid.r-grid.potential(density,0))
+        def spherical(s0):
+            eff = dict(s0)
+            for _ in range(20):
+                field = free_response(grid,eff,wave,current['energy'],m=output_m)
+                new = {l:s0[l]+local*field.values[l] for l in ls}
+                diff = max(np.sqrt(np.dot(grid.w*grid.r**2,abs(new[l]-eff[l])**2)) for l in ls)
+                eff = new
+                if diff < tolerance/100:
+                    return continuum_projection(grid,eff,wave), field
+            raise ArithmeticError('Spherical continuum did not converge')
+        central, field = spherical(source)
+        density2 = sum(angular(li,a.m,lj,a.m,2,0)*fi*fj.conj()
+                       for li,fi in a.values.items() for lj,fj in a.values.items())
+        v2 = -fraction*4*np.pi/5*grid.potential(density2,2)
+        quad_source = {l:v2*sum(angular(l,output_m,j,output_m,2,0)*field.values[j] for j in ls)
+                       for l in ls}
+        quad, _ = spherical(quad_source)
+        extra = dict(amplitude=pack(amplitude), direct=pack(direct), spherical=pack(central),
+                     quadrupole_increment=pack(quad))
+    return dict(**extra, fraction=fraction, rate=rate, source_work=float(work),
                 upper_source_work=float(upper_work), lower_source_work=float(lower_work),
                 anomalous=anomalous, output_ls=list(output_ls), closed_ls=list(closed_ls),
                 partial_rates={str(l): float(2*math.pi*abs(value)**2)

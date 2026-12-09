@@ -195,7 +195,7 @@ class StaticCloudTide:
         norm = float(np.linalg.norm(lu_solve(self.factor, source_coefficients))**2)*abs(shape)**2
         return dict(hamiltonian_per_cloud_q=real, response_norm_per_q_squared=norm)
 
-    def harmonic_potential(self, a, e, inclination, omega, harmonic, anomaly_order=64):
+    def harmonic_potential(self, a, e, inclination, omega, harmonic, anomaly_order=64, derivative=0, component=None):
         """Cloud-frame V_{L,-1}^{(h)} radial coefficients per companion mass."""
         r = self.grid.r
         node, weight = np.polynomial.legendre.leggauss(anomaly_order)
@@ -208,7 +208,8 @@ class StaticCloudTide:
         distance = a*measure
         mean = anomaly-e*np.sin(anomaly)
         true = np.arctan2(np.sqrt(1-e*e)*np.sin(anomaly), np.cos(anomaly)-e)
-        angles = angular_factors(self.labels, inclination, omega)[0]
+        angles = (angular_factors(self.labels, inclination, omega)[derivative] if component is None
+                  else np.equal(np.arange(len(self.labels)),component))
         result = {rank:np.zeros_like(r, dtype=complex) for rank in self.weights}
         for (rank, magnetic), angle in zip(self.labels, angles):
             profile = np.minimum(r[:, None], distance)**rank/np.maximum(r[:, None], distance)**(rank+1)
@@ -220,7 +221,7 @@ class StaticCloudTide:
         return result
 
     def negative_harmonic(self, a, e, inclination, omega, harmonic, anomaly_order=64,
-                          tolerance=2e-10):
+                          tolerance=2e-10, return_amplitudes=False, derivative=0, component=None):
         """Outgoing m=2 partner and closed m=0 tide; perturbative horizon loss.
 
         The outgoing continuum is Newtonian. Leading bare fine structure is
@@ -229,7 +230,7 @@ class StaticCloudTide:
         from .research_cloud_scattering import field_from_sector, scattering_response
         if harmonic >= 0:
             raise ValueError('The harmonic must be negative')
-        potential = self.harmonic_potential(a, e, inclination, omega, harmonic, anomaly_order)
+        potential = self.harmonic_potential(a, e, inclination, omega, harmonic, anomaly_order, derivative, component)
         sources = []
         for sector in [self.upper, self.lower]:
             source = {ell:np.zeros_like(self.grid.r, dtype=complex) for ell in sector.ls}
@@ -248,7 +249,7 @@ class StaticCloudTide:
                                    self.diagnostics['fine_n'])
         result = scattering_response((self.grid, self.parent, self.upper, self.lower), self.cloud,
             output_ls=self.upper.ls, closed_ls=self.lower.ls, driving=driving,
-            closed_correction=correction, tolerance=tolerance)
+            closed_correction=correction, tolerance=tolerance, return_amplitudes=return_amplitudes)
         result['horizon_number_first_order'] = self.sink*result['closed_origin_squared']
         result['horizon_energy_first_order'] = harmonic*result['horizon_number_first_order']
         result['harmonic'] = harmonic

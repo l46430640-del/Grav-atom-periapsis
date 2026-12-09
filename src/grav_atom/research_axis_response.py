@@ -38,6 +38,8 @@ def vector_torque(a, j, jz, node, velocity):
 
 
 def continuum_vectors(response, a, e, inclination, omega, node, averaged=False):
+    if hasattr(response, 'angular_fluxes'):
+        return response.angular_fluxes(a,e,inclination,omega,node,averaged)
     amplitude, _ = response.amplitudes(a, e)
     loss = 2*np.pi*amplitude.T@amplitude
 
